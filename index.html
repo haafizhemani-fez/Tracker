@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Iron Log">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14110D">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2314110D'/%3E%3Ctext x='50' y='64' font-family='Arial,sans-serif' font-size='46' font-weight='700' text-anchor='middle' fill='%23C1502E'%3EIL%3C/text%3E%3C/svg%3E">
+<title>Iron Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #14110D;
+    --surface: #201A15;
+    --surface-2: #2A231C;
+    --text: #EDE6DA;
+    --muted: #9C9184;
+    --rust: #C1502E;
+    --yellow: #F0B429;
+    --line: #362E25;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 32px 20px 80px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+
+  /* Hero */
+  .hero { margin-bottom: 24px; }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    color: var(--yellow);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: clamp(36px, 6vw, 56px);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--text);
+  }
+  h1 span { color: var(--rust); }
+  .tagline { color: var(--muted); margin-top: 10px; font-size: 15px; max-width: 520px; }
+
+  /* Calendar */
+  .calendar-btn {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 24px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    color: var(--text); padding: 9px 14px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  }
+  .calendar-btn:hover { border-color: var(--yellow); color: var(--yellow); }
+  .calendar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    align-items: center; justify-content: center; z-index: 50; padding: 20px;
+  }
+  .calendar-modal {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px; width: 100%; max-width: 340px;
+  }
+  .calendar-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+  }
+  .calendar-header span {
+    font-family: 'Oswald', sans-serif; font-size: 15px; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--yellow);
+  }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-dow {
+    text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--muted); padding: 4px 0;
+  }
+  .cal-cell {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; font-size: 13px; cursor: pointer; color: var(--text);
+    border: 1px solid transparent; position: relative;
+  }
+  .cal-cell.blank { cursor: default; }
+  .cal-cell:not(.blank):hover { background: var(--surface-2); }
+  .cal-cell.has-log::after {
+    content: ''; position: absolute; bottom: 4px; width: 4px; height: 4px;
+    border-radius: 50%; background: var(--rust);
+  }
+  .cal-cell.today { border-color: var(--line); font-weight: 700; }
+  .cal-cell.selected { border-color: var(--yellow); background: var(--surface-2); color: var(--yellow); }
+
+  /* Profile switcher */
+  .profile-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .profile-pill {
+    background: var(--surface); border: 2px solid var(--line); border-radius: 999px;
+    padding: 7px 16px; color: var(--muted); cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 12.5px; letter-spacing: 0.03em;
+  }
+  .profile-pill:hover { color: var(--text); }
+  .profile-pill.active { border-color: var(--yellow); color: var(--yellow); background: var(--surface-2); }
+  .profile-note { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-left: auto; }
+
+  /* Section tabs */
+  .tab-row { display: flex; gap: 12px; margin: 0 0 28px; }
+  .tab-btn {
+    flex: 1;
+    background: var(--surface); border: 2px solid var(--line);
+    border-radius: 10px; padding: 14px 18px; text-align: center; cursor: pointer;
+    color: var(--muted); transition: all 0.15s ease;
+    font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 15px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .tab-btn:hover { border-color: var(--muted); color: var(--text); }
+  .tab-btn.active { border-color: var(--yellow); background: var(--surface-2); color: var(--yellow); }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 22px; margin-bottom: 20px;
+  }
+  .card h2 {
+    font-family: 'Oswald', sans-serif; font-size: 14px; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--yellow); margin-bottom: 16px;
+  }
+  .row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  input, textarea, select {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    color: var(--text); padding: 10px 12px; font-family: 'Inter', sans-serif; font-size: 14px;
+    flex: 1; min-width: 100px;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--yellow); }
+  textarea { resize: vertical; min-height: 44px; }
+  button.action {
+    background: var(--rust); color: var(--bg); border: none; border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px;
+    padding: 10px 16px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.04em;
+    transition: filter 0.15s ease;
+  }
+  button.action:hover { filter: brightness(1.1); }
+  button.action:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.ghost {
+    background: transparent; border: 1px solid var(--line); color: var(--muted);
+    border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  button.ghost:hover { border-color: var(--yellow); color: var(--yellow); }
+
+  ul.entry-list { list-style: none; }
+  ul.entry-list li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+  }
+  ul.entry-list li:last-child { border-bottom: none; }
+  ul.entry-list .meta { color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 12px; text-align: right; }
+  .empty { color: var(--muted); font-size: 13px; font-style: italic; padding: 6px 0; }
+
+  .date-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+  .date-picker input[type="date"] { max-width: 170px; }
+
+  /* Meal categories */
+  .meal-section {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 14px; transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .meal-section.drag-over { border-color: var(--yellow); background: var(--surface-2); }
+  .meal-section-head {
+    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;
+  }
+  .meal-section-head .name {
+    font-family: 'Oswald', sans-serif; font-size: 13px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--text);
+  }
+  .meal-section-head .sub { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--muted); }
+  .food-item { cursor: grab; }
+  .food-item.dragging { opacity: 0.4; }
+  .food-item .drag-handle { color: var(--muted); margin-right: 8px; font-size: 12px; user-select: none; }
+  .grand-total {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--surface-2); border: 1px solid var(--yellow); border-radius: 8px;
+    padding: 12px 16px; margin-top: 6px;
+  }
+  .grand-total .label {
+    font-family: 'Oswald', sans-serif; font-size: 13px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--yellow);
+  }
+  .grand-total .nums { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text); }
+  .move-select { font-size: 11.5px; padding: 4px 6px; min-width: unset; flex: unset; }
+  .save-status {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted);
+    text-align: right; margin-top: -8px; margin-bottom: 14px; min-height: 14px;
+  }
+  .setup-body-row { display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">Daily training &amp; nutrition log</div>
+    <h1>IRON<span>LOG</span></h1>
+    <p class="tagline">Log what you ate and lifted, every day. Shared between you and your partner, saves automatically, syncs to your phone.</p>
+    <button class="calendar-btn" id="calendarBtn">📅 <span id="calendarBtnLabel">View calendar</span></button>
+  </div>
+
+  <div class="calendar-overlay" id="calendarOverlay">
+    <div class="calendar-modal">
+      <div class="calendar-header">
+        <button class="ghost" id="calPrevBtn">‹</button>
+        <span id="calMonthLabel"></span>
+        <button class="ghost" id="calNextBtn">›</button>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+      <button class="ghost" id="calCloseBtn" style="margin-top:14px; width:100%; text-align:center;">close</button>
+    </div>
+  </div>
+
+  <div class="calendar-overlay" id="setupOverlay">
+    <div class="calendar-modal" style="max-width:380px;">
+      <div class="calendar-header"><span>Whose device is this?</span></div>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:14px;">Pick which log this phone should open to by default — you can switch or rename later. Both logs are shared: anyone with this app's link can view or edit either one.</p>
+      <div class="setup-body-row">
+        <input id="setupNameP1Input" placeholder="Name" />
+        <button class="action" id="setupChooseP1Btn">This is my device</button>
+      </div>
+      <div style="height:1px; background:var(--line); margin:18px 0;"></div>
+      <div class="setup-body-row">
+        <input id="setupNameP2Input" placeholder="Name" />
+        <button class="action" id="setupChooseP2Btn">This is my device</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="profile-bar" id="profileBar">
+    <button class="profile-pill" id="profileBtnP1"></button>
+    <button class="profile-pill" id="profileBtnP2"></button>
+    <button class="ghost" id="renameProfileBtn">rename current</button>
+    <span class="profile-note">shared log</span>
+  </div>
+
+  <div class="tab-row" id="tabRow">
+    <div class="tab-btn" data-tab="nutrition">Nutrition</div>
+    <div class="tab-btn" data-tab="workouts">Workouts</div>
+  </div>
+
+  <div class="save-status" id="saveStatus">&nbsp;</div>
+
+  <div class="card" id="nutritionCard">
+    <div class="date-picker">
+      <h2 style="margin:0;">Log for</h2>
+      <input type="date" id="datePicker">
+    </div>
+
+    <h2>Meals</h2>
+    <div class="row">
+      <input id="foodInput" placeholder="e.g. chicken breast, rice, broccoli" style="flex:2;" />
+      <input id="quantityInput" placeholder="Quantity — e.g. 8 wheat thins, 200g" style="max-width:220px;" />
+      <select id="categorySelect" style="max-width:130px;">
+        <option value="breakfast">Breakfast</option>
+        <option value="lunch">Lunch</option>
+        <option value="dinner">Dinner</option>
+        <option value="snacks">Snacks</option>
+      </select>
+      <button class="action" id="addFoodBtn">Add</button>
+    </div>
+    <div class="row" style="align-items:center; margin-top:2px;">
+      <button class="ghost" id="labelPhotoBtn" style="padding:8px 12px;">📷 add from nutrition label</button>
+      <input type="file" id="labelFileInput" accept="image/*" capture="environment" style="display:none;" />
+    </div>
+    <div id="labelForm" style="display:none; margin-top:10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px;">
+      <img id="labelPreview" style="max-width:160px; max-height:160px; border-radius:6px; margin-bottom:10px; display:block;" />
+      <div class="row">
+        <input id="labelAmountInput" placeholder="how much did you eat? e.g. 1.5 servings, or 200g" />
+        <select id="labelCategorySelect" style="max-width:130px;">
+          <option value="breakfast">Breakfast</option>
+          <option value="lunch">Lunch</option>
+          <option value="dinner">Dinner</option>
+          <option value="snacks">Snacks</option>
+        </select>
+        <button class="action" id="labelSubmitBtn">Read label &amp; add</button>
+        <button class="ghost" id="labelCancelBtn">cancel</button>
+      </div>
+    </div>
+
+    <p style="color:var(--muted); font-size:11.5px; margin: 10px 0 4px;">Drag a meal onto a different section to move it — or use the "move" dropdown on mobile.</p>
+    <div id="mealCategories"></div>
+    <div class="grand-total" id="grandTotal"></div>
+  </div>
+
+  <div class="card" id="workoutsCard">
+    <div class="date-picker">
+      <h2 style="margin:0;">Log for</h2>
+      <input type="date" id="datePickerWorkout">
+    </div>
+    <h2>Workout</h2>
+    <div class="row">
+      <input id="exInput" placeholder="Exercise" style="flex:2;" />
+      <input id="setsInput" placeholder="Sets" style="max-width:70px;" />
+      <input id="repsInput" placeholder="Reps" style="max-width:70px;" />
+      <input id="weightInput" placeholder="Weight" style="max-width:90px;" />
+      <button class="action" id="addSetBtn">Add</button>
+    </div>
+    <ul class="entry-list" id="workoutList"></ul>
+  </div>
+
+</div>
+
+<script>
+const CATEGORIES = [
+  { key: 'breakfast', label: 'Breakfast' },
+  { key: 'lunch', label: 'Lunch' },
+  { key: 'dinner', label: 'Dinner' },
+  { key: 'snacks', label: 'Snacks' }
+];
+
+let state = {
+  activeTab: 'nutrition',
+  date: new Date().toISOString().slice(0,10),
+  activeProfile: 'p1', // 'p1' or 'p2' — which person's log is currently shown
+  profiles: { p1: { name: 'Me' }, p2: { name: 'Partner' } }, // shared
+  logs: { p1: {}, p2: {} } // shared — logs.<profile>.<'YYYY-MM-DD'> = { food: [...], workout: [...] }
+};
+let editingFoodIndex = null;
+let dragFromIndex = null;
+
+function todayStr() { return new Date().toISOString().slice(0,10); }
+
+function defaultCategoryByTime() {
+  const h = new Date().getHours();
+  if (h < 11) return 'breakfast';
+  if (h < 15) return 'lunch';
+  if (h < 21) return 'dinner';
+  return 'snacks';
+}
+
+function ensureDay(profileKey, d) {
+  if (!state.logs[profileKey]) state.logs[profileKey] = {};
+  if (!state.logs[profileKey][d]) state.logs[profileKey][d] = { food: [], workout: [] };
+  return state.logs[profileKey][d];
+}
+
+function currentDay() {
+  return ensureDay(state.activeProfile, state.date);
+}
+
+async function loadSharedData() {
+  try {
+    const res = await window.storage.get('iron-log-data', true);
+    if (res && res.value) {
+      const parsed = JSON.parse(res.value);
+      if (parsed.profiles && parsed.profiles.p1 && parsed.profiles.p2) state.profiles = parsed.profiles;
+      if (parsed.logs) state.logs = parsed.logs;
+    }
+  } catch (e) {
+    // no shared data yet — defaults stay
+  }
+  // normalize: older/odd entries stored food as plain strings, or missing fields
+  ['p1', 'p2'].forEach(p => {
+    if (!state.logs[p]) state.logs[p] = {};
+    Object.values(state.logs[p]).forEach(day => {
+      day.food = (day.food || []).map(f => {
+        if (typeof f === 'string') return { text: f, category: 'snacks', calories: null, protein: null, carbs: null, fat: null };
+        return { category: 'snacks', carbs: null, fat: null, ...f };
+      });
+      day.workout = day.workout || [];
+    });
+  });
+}
+
+async function callMacroModel(text, useSearch) {
+  const body = {
+    model: "claude-sonnet-4-6",
+    max_tokens: 1000,
+    system: `You estimate nutrition for a described meal. If the description names a specific brand or packaged/restaurant product (e.g. "Kaiser brand kebab", "Costco", a chain restaurant item)${useSearch ? ', use the web search tool to find the actual nutrition facts for that product before answering, and multiply per-serving numbers by the quantity stated (e.g. "2 of them")' : ''}. If it's a generic home-cooked description with no identifiable branded product, just estimate from typical portion sizes.
+
+Prefer giving a best-effort numeric estimate whenever one is reasonably possible — a rough estimate is expected and useful. Only ask the user a clarifying question when accuracy would genuinely suffer without it — for example the portion size/amount eaten is missing entirely, or there are multiple very different products this could plausibly mean. Keep any question short and specific (one sentence, asking for exactly the missing detail). Never ask a question just to double-check something you could reasonably estimate.
+
+Your FINAL message must contain ONLY a JSON object and nothing else — no preamble, no markdown fences, no explanation, no caveats. Use exactly one of these two shapes:
+{"calories": <integer>, "protein": <integer grams>, "carbs": <integer grams>, "fat": <integer grams>}
+{"question": <short specific question to ask the user>}`,
+    messages: [{ role: "user", content: text }]
+  };
+  if (useSearch) body.tools = [{ "type": "web_search_20250305", "name": "web_search" }];
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json();
+  const textBlocks = (data.content || []).filter(b => b.type === 'text' && b.text);
+  const raw = textBlocks.length ? textBlocks[textBlocks.length - 1].text.trim() : '';
+  const cleaned = raw.replace(/```json|```/g, '').trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch (e) {
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (match) return JSON.parse(match[0]);
+    throw e;
+  }
+}
+
+// Returns one of:
+//   { calories, protein, carbs, fat }  — a usable estimate
+//   { question: '...' }                — needs clarification from the user
+//   null                               — total failure after retry
+async function estimateMacros(text) {
+  try {
+    const parsed = await callMacroModel(text, true);
+    if (typeof parsed.calories === 'number' && typeof parsed.protein === 'number') return parsed;
+    if (typeof parsed.question === 'string' && parsed.question.trim()) return { question: parsed.question.trim() };
+  } catch (e) {
+    console.error('Macro estimate error (with search)', e);
+  }
+  try {
+    const parsed = await callMacroModel(text, false);
+    if (typeof parsed.calories === 'number' && typeof parsed.protein === 'number') return parsed;
+    if (typeof parsed.question === 'string' && parsed.question.trim()) return { question: parsed.question.trim() };
+  } catch (e) {
+    console.error('Macro estimate error (fallback)', e);
+  }
+  return null;
+}
+
+async function saveSharedData() {
+  const statusEl = document.getElementById('saveStatus');
+  try {
+    statusEl.textContent = 'saving…';
+    await window.storage.set('iron-log-data', JSON.stringify({ profiles: state.profiles, logs: state.logs }), true);
+    statusEl.textContent = 'saved ✓';
+    setTimeout(() => { if (statusEl.textContent === 'saved ✓') statusEl.textContent = '\u00A0'; }, 1500);
+  } catch (e) {
+    console.error('Storage error', e);
+    statusEl.textContent = 'save failed — check connection';
+  }
+}
+
+async function loadDeviceProfile() {
+  try {
+    const res = await window.storage.get('device-profile', false);
+    if (res && res.value) {
+      const parsed = JSON.parse(res.value);
+      if (parsed.profile === 'p1' || parsed.profile === 'p2') return parsed.profile;
+    }
+  } catch (e) {
+    // not set on this device yet
+  }
+  return null;
+}
+
+async function saveDeviceProfile(profileKey) {
+  try {
+    await window.storage.set('device-profile', JSON.stringify({ profile: profileKey }), false);
+  } catch (e) {
+    console.error('Could not save device profile', e);
+  }
+}
+
+function openSetup() {
+  document.getElementById('setupNameP1Input').value = state.profiles.p1.name;
+  document.getElementById('setupNameP2Input').value = state.profiles.p2.name;
+  document.getElementById('setupOverlay').style.display = 'flex';
+}
+function closeSetup() {
+  document.getElementById('setupOverlay').style.display = 'none';
+}
+
+async function chooseProfile(key, nameInputId) {
+  const nameInput = document.getElementById(nameInputId);
+  const name = nameInput.value.trim();
+  if (name) state.profiles[key].name = name;
+  state.activeProfile = key;
+  await saveSharedData();
+  await saveDeviceProfile(key);
+  closeSetup();
+  renderProfileBar();
+  renderDay();
+}
+
+document.getElementById('setupChooseP1Btn').addEventListener('click', () => chooseProfile('p1', 'setupNameP1Input'));
+document.getElementById('setupChooseP2Btn').addEventListener('click', () => chooseProfile('p2', 'setupNameP2Input'));
+
+function renderProfileBar() {
+  const b1 = document.getElementById('profileBtnP1');
+  const b2 = document.getElementById('profileBtnP2');
+  b1.textContent = state.profiles.p1.name;
+  b2.textContent = state.profiles.p2.name;
+  b1.classList.toggle('active', state.activeProfile === 'p1');
+  b2.classList.toggle('active', state.activeProfile === 'p2');
+}
+
+document.getElementById('profileBtnP1').addEventListener('click', () => {
+  state.activeProfile = 'p1';
+  editingFoodIndex = null;
+  renderProfileBar();
+  renderDay();
+});
+document.getElementById('profileBtnP2').addEventListener('click', () => {
+  state.activeProfile = 'p2';
+  editingFoodIndex = null;
+  renderProfileBar();
+  renderDay();
+});
+document.getElementById('renameProfileBtn').addEventListener('click', async () => {
+  const current = state.profiles[state.activeProfile].name;
+  const newName = prompt('Rename this profile:', current);
+  if (newName && newName.trim()) {
+    state.profiles[state.activeProfile].name = newName.trim();
+    await saveSharedData();
+    renderProfileBar();
+  }
+});
+
+let calendarViewDate = new Date();
+
+function openCalendar() {
+  calendarViewDate = new Date(state.date + 'T00:00:00');
+  renderCalendar();
+  document.getElementById('calendarOverlay').style.display = 'flex';
+}
+
+function closeCalendar() {
+  document.getElementById('calendarOverlay').style.display = 'none';
+}
+
+function renderCalendar() {
+  const year = calendarViewDate.getFullYear();
+  const month = calendarViewDate.getMonth();
+  document.getElementById('calMonthLabel').textContent =
+    calendarViewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+  ['S','M','T','W','T','F','S'].forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-dow';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const firstDay = new Date(year, month, 1);
+  const startOffset = firstDay.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  for (let i = 0; i < startOffset; i++) {
+    const blank = document.createElement('div');
+    blank.className = 'cal-cell blank';
+    grid.appendChild(blank);
+  }
+
+  const profileLogs = state.logs[state.activeProfile] || {};
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    const log = profileLogs[dateStr];
+    if (log && (log.food.length || log.workout.length)) cell.classList.add('has-log');
+    if (dateStr === todayStr()) cell.classList.add('today');
+    if (dateStr === state.date) cell.classList.add('selected');
+    cell.textContent = day;
+    cell.onclick = () => {
+      state.date = dateStr;
+      editingFoodIndex = null;
+      renderDay();
+      closeCalendar();
+    };
+    grid.appendChild(cell);
+  }
+}
+
+document.getElementById('calendarBtn').addEventListener('click', openCalendar);
+document.getElementById('calCloseBtn').addEventListener('click', closeCalendar);
+document.getElementById('calendarOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'calendarOverlay') closeCalendar();
+});
+document.getElementById('calPrevBtn').addEventListener('click', () => {
+  calendarViewDate.setMonth(calendarViewDate.getMonth() - 1);
+  renderCalendar();
+});
+document.getElementById('calNextBtn').addEventListener('click', () => {
+  calendarViewDate.setMonth(calendarViewDate.getMonth() + 1);
+  renderCalendar();
+});
+
+function renderTabs() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+  });
+  document.getElementById('nutritionCard').style.display = state.activeTab === 'nutrition' ? 'block' : 'none';
+  document.getElementById('workoutsCard').style.display = state.activeTab === 'workouts' ? 'block' : 'none';
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.activeTab = btn.dataset.tab;
+    renderTabs();
+  });
+});
+
+function macroLabel(f) {
+  if (f.estimating) return 'estimating…';
+  if (f.calories != null) return `${f.calories} cal · P${f.protein ?? 0} C${f.carbs ?? 0} F${f.fat ?? 0}`;
+  if (f.question) return 'needs more detail';
+  return 'estimate unavailable';
+}
+
+function buildFoodItem(day, i) {
+  const f = day.food[i];
+  const li = document.createElement('li');
+  li.className = 'food-item';
+  li.style.flexDirection = 'column';
+  li.style.alignItems = 'stretch';
+  li.draggable = true;
+  li.dataset.index = i;
+
+  li.addEventListener('dragstart', (e) => {
+    dragFromIndex = i;
+    li.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(i));
+  });
+  li.addEventListener('dragend', () => { li.classList.remove('dragging'); dragFromIndex = null; });
+
+  if (editingFoodIndex === i) {
+    const editRow = document.createElement('div');
+    editRow.className = 'row';
+    editRow.style.marginBottom = '0';
+    const editInput = document.createElement('input');
+    editInput.value = f.text;
+    const saveBtn = document.createElement('button');
+    saveBtn.className = 'action'; saveBtn.textContent = 'Save';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'ghost'; cancelBtn.textContent = 'cancel';
+    saveBtn.onclick = async () => {
+      if (!editInput.value.trim()) return;
+      await editFoodEntry(day, i, editInput.value.trim());
+    };
+    cancelBtn.onclick = () => { editingFoodIndex = null; renderDay(); };
+    editInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveBtn.click(); });
+    editRow.appendChild(editInput);
+    editRow.appendChild(saveBtn);
+    editRow.appendChild(cancelBtn);
+    li.appendChild(editRow);
+    return li;
+  }
+
+  const topRow = document.createElement('div');
+  topRow.style.display = 'flex';
+  topRow.style.justifyContent = 'space-between';
+  topRow.style.alignItems = 'center';
+  topRow.style.width = '100%';
+
+  const leftSpan = document.createElement('span');
+  leftSpan.innerHTML = `<span class="drag-handle">⠿</span>${f.text}`;
+  topRow.appendChild(leftSpan);
+
+  const rightWrap = document.createElement('div');
+  rightWrap.style.display = 'flex';
+  rightWrap.style.alignItems = 'center';
+  rightWrap.style.gap = '6px';
+
+  const macroSpan = document.createElement('span');
+  macroSpan.className = 'meta';
+  macroSpan.textContent = macroLabel(f);
+  rightWrap.appendChild(macroSpan);
+
+  // mobile-friendly fallback for moving between categories
+  const moveSelect = document.createElement('select');
+  moveSelect.className = 'move-select';
+  CATEGORIES.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.key; opt.textContent = c.label;
+    if (c.key === f.category) opt.selected = true;
+    moveSelect.appendChild(opt);
+  });
+  moveSelect.onchange = async () => {
+    f.category = moveSelect.value;
+    await saveSharedData();
+    renderDay();
+  };
+  rightWrap.appendChild(moveSelect);
+
+  const editBtn = document.createElement('button');
+  editBtn.className = 'ghost'; editBtn.textContent = 'edit';
+  editBtn.onclick = () => { editingFoodIndex = i; renderDay(); };
+  rightWrap.appendChild(editBtn);
+
+  const removeBtn = document.createElement('button');
+  removeBtn.className = 'ghost'; removeBtn.textContent = 'remove';
+  removeBtn.onclick = async () => { day.food.splice(i,1); await saveSharedData(); renderDay(); };
+  rightWrap.appendChild(removeBtn);
+
+  topRow.appendChild(rightWrap);
+  li.appendChild(topRow);
+
+  if (f.question && f.calories == null && !f.estimating) {
+    const qRow = document.createElement('div');
+    qRow.style.marginTop = '8px';
+    qRow.style.padding = '10px';
+    qRow.style.background = 'var(--surface)';
+    qRow.style.border = '1px solid var(--line)';
+    qRow.style.borderRadius = '8px';
+    const qText = document.createElement('div');
+    qText.style.fontSize = '13px';
+    qText.style.color = 'var(--yellow)';
+    qText.style.marginBottom = '8px';
+    qText.textContent = f.question;
+    qRow.appendChild(qText);
+    const qInputRow = document.createElement('div');
+    qInputRow.className = 'row';
+    qInputRow.style.marginBottom = '0';
+    const qInput = document.createElement('input');
+    qInput.placeholder = 'your answer';
+    const qBtn = document.createElement('button');
+    qBtn.className = 'action'; qBtn.textContent = 'Submit';
+    qBtn.onclick = async () => {
+      if (!qInput.value.trim()) return;
+      await answerFoodQuestion(day, i, qInput.value.trim());
+    };
+    qInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') qBtn.click(); });
+    qInputRow.appendChild(qInput);
+    qInputRow.appendChild(qBtn);
+    qRow.appendChild(qInputRow);
+    li.appendChild(qRow);
+  }
+
+  return li;
+}
+
+function sumMacros(items) {
+  return items.reduce((acc, f) => {
+    acc.cal += f.calories || 0;
+    acc.protein += f.protein || 0;
+    acc.carbs += f.carbs || 0;
+    acc.fat += f.fat || 0;
+    return acc;
+  }, { cal: 0, protein: 0, carbs: 0, fat: 0 });
+}
+
+function renderMealCategories(day) {
+  const wrap = document.getElementById('mealCategories');
+  wrap.innerHTML = '';
+
+  CATEGORIES.forEach(cat => {
+    const section = document.createElement('div');
+    section.className = 'meal-section';
+    section.dataset.category = cat.key;
+
+    const indices = day.food.map((f, i) => i).filter(i => day.food[i].category === cat.key);
+    const totals = sumMacros(indices.map(i => day.food[i]));
+
+    const head = document.createElement('div');
+    head.className = 'meal-section-head';
+    head.innerHTML = `<span class="name">${cat.label}</span><span class="sub">${totals.cal} cal · P${totals.protein} C${totals.carbs} F${totals.fat}</span>`;
+    section.appendChild(head);
+
+    const ul = document.createElement('ul');
+    ul.className = 'entry-list';
+    if (indices.length === 0) {
+      ul.innerHTML = '<li class="empty" style="border-bottom:none;">Nothing logged here yet.</li>';
+    } else {
+      indices.forEach(i => ul.appendChild(buildFoodItem(day, i)));
+    }
+    section.appendChild(ul);
+
+    section.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      section.classList.add('drag-over');
+    });
+    section.addEventListener('dragleave', () => section.classList.remove('drag-over'));
+    section.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      section.classList.remove('drag-over');
+      const idx = dragFromIndex != null ? dragFromIndex : parseInt(e.dataTransfer.getData('text/plain'), 10);
+      if (Number.isInteger(idx) && day.food[idx]) {
+        day.food[idx].category = cat.key;
+        await saveSharedData();
+        renderDay();
+      }
+    });
+
+    wrap.appendChild(section);
+  });
+
+  const grand = sumMacros(day.food);
+  document.getElementById('grandTotal').innerHTML =
+    `<span class="label">Grand total</span><span class="nums">${grand.cal} cal · ${grand.protein}g protein · ${grand.carbs}g carbs · ${grand.fat}g fat</span>`;
+}
+
+function renderDay() {
+  document.getElementById('datePicker').value = state.date;
+  document.getElementById('datePickerWorkout').value = state.date;
+  const day = currentDay();
+
+  renderMealCategories(day);
+
+  const workoutList = document.getElementById('workoutList');
+  workoutList.innerHTML = '';
+  if (day.workout.length === 0) {
+    workoutList.innerHTML = '<li class="empty">No sets logged yet.</li>';
+  } else {
+    day.workout.forEach((w, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${w.exercise}</span><span class="meta">${w.sets}x${w.reps} @ ${w.weight}</span>`;
+      const btn = document.createElement('button');
+      btn.className = 'ghost'; btn.textContent = 'remove'; btn.style.marginLeft = '10px';
+      btn.onclick = async () => { day.workout.splice(i,1); await saveSharedData(); renderDay(); };
+      li.appendChild(btn);
+      workoutList.appendChild(li);
+    });
+  }
+}
+
+document.getElementById('datePicker').addEventListener('change', (e) => {
+  state.date = e.target.value || todayStr();
+  editingFoodIndex = null;
+  renderDay();
+});
+document.getElementById('datePickerWorkout').addEventListener('change', (e) => {
+  state.date = e.target.value || todayStr();
+  editingFoodIndex = null;
+  renderDay();
+});
+
+let labelImageBase64 = null;
+let labelImageMediaType = null;
+
+document.getElementById('labelPhotoBtn').addEventListener('click', () => {
+  document.getElementById('labelFileInput').click();
+});
+
+document.getElementById('labelFileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  labelImageMediaType = file.type || 'image/jpeg';
+  labelImageBase64 = await new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = () => rej(new Error('Read failed'));
+    r.readAsDataURL(file);
+  });
+  document.getElementById('labelPreview').src = `data:${labelImageMediaType};base64,${labelImageBase64}`;
+  document.getElementById('labelCategorySelect').value = defaultCategoryByTime();
+  document.getElementById('labelForm').style.display = 'block';
+});
+
+document.getElementById('labelCancelBtn').addEventListener('click', () => {
+  labelImageBase64 = null;
+  document.getElementById('labelForm').style.display = 'none';
+  document.getElementById('labelFileInput').value = '';
+  document.getElementById('labelAmountInput').value = '';
+});
+
+document.getElementById('labelSubmitBtn').addEventListener('click', async () => {
+  const amount = document.getElementById('labelAmountInput').value.trim();
+  const category = document.getElementById('labelCategorySelect').value;
+  if (!amount) { alert('Enter how much you ate first, e.g. "1.5 servings" or "200g".'); return; }
+  if (!labelImageBase64) return;
+
+  const submitBtn = document.getElementById('labelSubmitBtn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Reading label…';
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: `You read a nutrition facts label from a photo and calculate the total nutrition for the amount the user says they ate, relative to the label's stated serving size. Respond with ONLY a JSON object, no markdown fences, no other text: {"foodName": <short string guess of what the product is, or "packaged food" if unclear>, "calories": <integer, total for the amount eaten>, "protein": <integer grams, total for the amount eaten>, "carbs": <integer grams, total for the amount eaten>, "fat": <integer grams, total for the amount eaten>}`,
+        messages: [{
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: labelImageMediaType, data: labelImageBase64 } },
+            { type: "text", text: `I ate: ${amount}` }
+          ]
+        }]
+      })
+    });
+    const data = await response.json();
+    const textBlocks = (data.content || []).filter(b => b.type === 'text' && b.text);
+    const raw = textBlocks.length ? textBlocks[textBlocks.length - 1].text.trim() : '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    if (typeof parsed.calories === 'number' && typeof parsed.protein === 'number') {
+      const day = currentDay();
+      day.food.push({
+        text: `${parsed.foodName || 'packaged food'} (${amount}, from label)`,
+        category,
+        calories: parsed.calories,
+        protein: parsed.protein,
+        carbs: typeof parsed.carbs === 'number' ? parsed.carbs : null,
+        fat: typeof parsed.fat === 'number' ? parsed.fat : null
+      });
+      await saveSharedData();
+      renderDay();
+      document.getElementById('labelCancelBtn').click();
+    } else {
+      alert("Couldn't read clear numbers off that label — try a clearer photo of the nutrition facts panel.");
+    }
+  } catch (e) {
+    console.error('Label read error', e);
+    alert('Something went wrong reading the label. Try again.');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Read label & add';
+  }
+});
+
+document.getElementById('categorySelect').value = defaultCategoryByTime();
+
+document.getElementById('addFoodBtn').addEventListener('click', async () => {
+  const input = document.getElementById('foodInput');
+  const qtyInput = document.getElementById('quantityInput');
+  const text = input.value.trim();
+  const quantity = qtyInput.value.trim();
+  const category = document.getElementById('categorySelect').value;
+  if (!text) return;
+  const day = currentDay();
+  const displayText = quantity ? `${text} — ${quantity}` : text;
+  const estimateText = quantity ? `${text}, quantity: ${quantity}` : text;
+  const entry = { text: displayText, category, calories: null, protein: null, carbs: null, fat: null, estimating: true, question: null };
+  day.food.push(entry);
+  input.value = '';
+  qtyInput.value = '';
+  await saveSharedData();
+  renderDay();
+
+  const result = await estimateMacros(estimateText);
+  entry.estimating = false;
+  if (result && result.question) {
+    entry.question = result.question;
+  } else if (result) {
+    entry.calories = result.calories; entry.protein = result.protein;
+    entry.carbs = result.carbs ?? null; entry.fat = result.fat ?? null;
+  }
+  await saveSharedData();
+  renderDay();
+});
+
+async function answerFoodQuestion(day, index, answer) {
+  const entry = day.food[index];
+  if (!entry) return;
+  entry.estimating = true;
+  renderDay();
+
+  const combinedText = `${entry.text}\nClarifying question asked: ${entry.question}\nUser's answer: ${answer}`;
+  const result = await estimateMacros(combinedText);
+  entry.estimating = false;
+  if (result && result.question) {
+    entry.question = result.question;
+  } else if (result) {
+    entry.calories = result.calories; entry.protein = result.protein;
+    entry.carbs = result.carbs ?? null; entry.fat = result.fat ?? null;
+    entry.question = null;
+  }
+  await saveSharedData();
+  renderDay();
+}
+
+async function editFoodEntry(day, index, newText) {
+  const entry = day.food[index];
+  if (!entry) return;
+  entry.text = newText;
+  entry.calories = null;
+  entry.protein = null;
+  entry.carbs = null;
+  entry.fat = null;
+  entry.question = null;
+  entry.estimating = true;
+  editingFoodIndex = null;
+  await saveSharedData();
+  renderDay();
+
+  const result = await estimateMacros(newText);
+  entry.estimating = false;
+  if (result && result.question) {
+    entry.question = result.question;
+  } else if (result) {
+    entry.calories = result.calories; entry.protein = result.protein;
+    entry.carbs = result.carbs ?? null; entry.fat = result.fat ?? null;
+  }
+  await saveSharedData();
+  renderDay();
+}
+
+document.getElementById('foodInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('addFoodBtn').click();
+});
+document.getElementById('quantityInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('addFoodBtn').click();
+});
+
+document.getElementById('addSetBtn').addEventListener('click', async () => {
+  const ex = document.getElementById('exInput');
+  const sets = document.getElementById('setsInput');
+  const reps = document.getElementById('repsInput');
+  const weight = document.getElementById('weightInput');
+  if (!ex.value.trim()) return;
+  currentDay().workout.push({
+    exercise: ex.value.trim(),
+    sets: sets.value || '?',
+    reps: reps.value || '?',
+    weight: weight.value || '?'
+  });
+  ex.value=''; sets.value=''; reps.value=''; weight.value='';
+  await saveSharedData();
+  renderDay();
+});
+
+(async function init() {
+  await loadSharedData();
+  const deviceProfile = await loadDeviceProfile();
+  if (deviceProfile) {
+    state.activeProfile = deviceProfile;
+  } else {
+    state.activeProfile = 'p1'; // temporary fallback while setup modal is shown
+    openSetup();
+  }
+  renderProfileBar();
+  renderTabs();
+  renderDay();
+})();
+</script>
+</body>
+</html>
